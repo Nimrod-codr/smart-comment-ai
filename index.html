@@ -10,62 +10,52 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;
- background:#101827;
- color:#fff;
- font-family:Arial,sans-serif;
- padding:18px;
+ margin:0;padding:16px;
+ background:#101827;color:white;
+ font-family:Arial,sans-serif
 }
 .container{max-width:650px;margin:auto}
 header{text-align:center;padding:20px 0}
-.logo{font-size:42px}
+.logo{font-size:45px}
 h1{color:#55e0bd;margin:8px}
 .subtitle{color:#aab6c8}
 .card{
- background:#1c293b;
- padding:20px;
- border-radius:16px;
- margin:18px 0;
- border:1px solid #34445b;
+ background:#1c293b;padding:20px;
+ border-radius:15px;margin:17px 0;
+ border:1px solid #34445b
 }
 h2{font-size:18px;color:#55e0bd}
-label{display:block;margin:16px 0 8px;font-weight:bold}
+label{display:block;margin:15px 0 8px;font-weight:bold}
 input,select,textarea{
- width:100%;
- padding:13px;
- border-radius:9px;
- border:1px solid #465872;
- background:#101827;
- color:white;
- font-size:15px;
+ width:100%;padding:13px;border-radius:9px;
+ border:1px solid #465872;background:#101827;
+ color:white;font-size:15px
 }
 textarea{resize:vertical;line-height:1.5}
 button{
- width:100%;
- padding:14px;
- margin-top:13px;
- border:0;
- border-radius:9px;
- background:#55e0bd;
- color:#10202b;
- font-weight:bold;
- font-size:15px;
- cursor:pointer;
+ width:100%;padding:14px;margin-top:12px;
+ border:0;border-radius:9px;
+ background:#55e0bd;color:#10202b;
+ font-weight:bold;font-size:15px
 }
-button.secondary{background:#354760;color:white}
+.secondary{background:#354760;color:white}
 button:disabled{opacity:.5}
 #preview{
- width:100%;
- max-height:350px;
- object-fit:contain;
- margin-top:15px;
- border-radius:10px;
- display:none;
- background:#0b111c;
+ width:100%;max-height:350px;object-fit:contain;
+ margin-top:15px;border-radius:10px;
+ display:none;background:#0b111c
 }
-#status{color:#55e0bd;font-size:14px;margin-top:12px}
-#result{display:none}
+#status{color:#55e0bd;font-size:14px;line-height:1.5}
 .small{font-size:12px;color:#aab6c8;line-height:1.6}
+.candidate{
+ background:#29394e;border:1px solid #465872;
+ border-radius:8px;padding:12px;margin-top:9px;
+ font-size:14px;line-height:1.5;
+ cursor:pointer
+}
+.candidate:active{background:#38536c}
+#candidates{display:none}
+#result{display:none}
 footer{text-align:center;color:#8997aa;padding:25px 0;font-size:12px}
 </style>
 
@@ -78,7 +68,7 @@ footer{text-align:center;color:#8997aa;padding:25px 0;font-size:12px}
 <header>
 <div class="logo">💬</div>
 <h1>Smart Comment AI</h1>
-<p class="subtitle">Turn screenshots into meaningful comments.</p>
+<p class="subtitle">Understand the video. Create better comments.</p>
 </header>
 
 <div class="card">
@@ -91,38 +81,44 @@ footer{text-align:center;color:#8997aa;padding:25px 0;font-size:12px}
 
 <p id="status">Ready to analyse your screenshot.</p>
 
-<button id="extractBtn" onclick="extractText()">
-Extract Text From Screenshot
+<button id="extractBtn" onclick="extractTitle()">
+Find YouTube Video Title
 </button>
 
 <p class="small">
-Your screenshot is processed in your browser using free OCR technology.
-No paid OCR API is required.
+Free OCR reads the screenshot in your browser.
+No paid API is required.
 </p>
 </div>
 
-<div class="card">
-<h2>2. Review Extracted Text</h2>
+<div class="card" id="titleCard">
+<h2>2. Detected Video Title</h2>
 
-<label for="post">YouTube post or video content</label>
-<textarea id="post" rows="7"
-placeholder="Extracted text will appear here. You can also paste text manually."></textarea>
+<label for="title">Review and correct the title</label>
+<textarea id="title" rows="3"
+placeholder="Your detected video title will appear here..."></textarea>
+
+<div id="candidates">
+<p class="small">Other possible title matches. Tap one if it is more accurate:</p>
+<div id="candidateList"></div>
+</div>
 
 <p class="small">
-Check the extracted text and correct any mistakes before continuing.
+Only the title will be sent to the comment generator.
+Please check its accuracy before continuing.
 </p>
 </div>
 
 <div class="card">
 <h2>3. Choose Comment Style</h2>
 
-<label for="style">How should your comments sound?</label>
+<label for="style">Select your preferred style</label>
 
 <select id="style">
-<option value="Excited and enthusiastic">Excited and enthusiastic</option>
-<option value="Natural and friendly">Natural and friendly</option>
-<option value="Professional and intelligent">Professional and intelligent</option>
-<option value="Funny and engaging">Funny and engaging</option>
+<option>Excited and enthusiastic</option>
+<option>Natural and friendly</option>
+<option>Professional and intelligent</option>
+<option>Funny and engaging</option>
 </select>
 
 <button onclick="generatePrompt()">
@@ -131,7 +127,7 @@ Generate 10 Comments
 </div>
 
 <div class="card" id="result">
-<h2>4. Your AI Comment Prompt</h2>
+<h2>4. Your ChatGPT Prompt</h2>
 
 <textarea id="prompt" rows="12" readonly></textarea>
 
@@ -142,135 +138,263 @@ Open ChatGPT Free
 </button>
 
 <p class="small">
-Paste the copied prompt into ChatGPT to receive your 10 comments.
+Copy your prompt and paste it into ChatGPT to receive your comments.
 </p>
 </div>
 
 <footer>
-Smart Comment AI · Free Edition<br>
-Built for meaningful social media engagement.
+Smart Comment AI · Free Edition
 </footer>
 
 </div>
 
 <script>
+let selectedImage = null;
+
 const imageInput = document.getElementById("image");
 const preview = document.getElementById("preview");
 const statusText = document.getElementById("status");
 
-let selectedImage = null;
+imageInput.addEventListener("change",function(){
 
-imageInput.addEventListener("change", function(){
- const file = this.files[0];
-
- if(!file) return;
+ const file=this.files[0];
+ if(!file)return;
 
  if(!file.type.startsWith("image/")){
   alert("Please select an image.");
   return;
  }
 
- if(file.size > 10 * 1024 * 1024){
-  alert("Please choose an image smaller than 10 MB.");
-  this.value = "";
+ if(file.size>10*1024*1024){
+  alert("Image must be smaller than 10 MB.");
+  this.value="";
   return;
  }
 
- selectedImage = file;
- preview.src = URL.createObjectURL(file);
- preview.style.display = "block";
- statusText.textContent = "Screenshot uploaded successfully.";
+ selectedImage=file;
+ preview.src=URL.createObjectURL(file);
+ preview.style.display="block";
+
+ document.getElementById("title").value="";
+ document.getElementById("candidates").style.display="none";
+ document.getElementById("result").style.display="none";
+
+ statusText.textContent="Screenshot uploaded successfully.";
 });
 
-async function extractText(){
+function cleanText(text){
+ return text
+ .replace(/[|_~`]/g," ")
+ .replace(/\s+/g," ")
+ .replace(/^[^a-zA-Z0-9]+/,"")
+ .trim();
+}
+
+function isNoise(text){
+
+ const t=text.toLowerCase().trim();
+
+ const noise=[
+  /^subscribe$/,
+  /^subscribed$/,
+  /^comments?$/,
+  /^description$/,
+  /^share$/,
+  /^save$/,
+  /^download$/,
+  /^like$/,
+  /^dislike$/,
+  /^reply$/,
+  /^more$/,
+  /^show more$/,
+  /^read more$/,
+  /^home$/,
+  /^shorts$/,
+  /^search$/,
+  /^library$/,
+  /^history$/,
+  /^youtube$/,
+  /^notification/,
+  /^sign in$/,
+  /^views?$/,
+  /^views? \d+/,
+  /^ago$/,
+  /^live$/,
+  /^watch later$/,
+  /^play all$/,
+  /^autoplay$/,
+  /^next$/,
+  /^previous$/,
+  /^\d+$/,
+  /^\d+:\d+$/,
+  /^\d+:\d+:\d+$/,
+  /^\d+(\.\d+)?[kmb]? views?$/i,
+  /^\d+ (likes?|comments?|subscribers?)$/i
+ ];
+
+ return noise.some(pattern=>pattern.test(t)) ||
+        /^[\W\d_]+$/.test(t) ||
+        t.length<12 ||
+        t.length>180;
+}
+
+function scoreLine(line,width,height){
+
+ const text=cleanText(line.text);
+ const words=text.split(/\s+/).length;
+
+ if(isNoise(text))return -100;
+
+ const confidence=line.confidence || 0;
+ const box=line.bbox;
+
+ const centerX=(box.x0+box.x1)/2;
+ const centerY=(box.y0+box.y1)/2;
+
+ const positionY=centerY/height;
+ const positionX=centerX/width;
+
+ let score=0;
+
+ score+=Math.min(words,15)*3;
+ score+=Math.min(text.length,100)*0.25;
+ score+=confidence*0.12;
+
+ // YouTube titles are often below or near the video.
+ if(positionY>0.25 && positionY<0.85)score+=12;
+
+ // Prefer text that is not at the extreme screen edges.
+ if(positionX>0.15 && positionX<0.9)score+=5;
+
+ if(words<3)score-=12;
+
+ return score;
+}
+
+async function extractTitle(){
 
  if(!selectedImage){
-  alert("Please upload a screenshot first.");
+  alert("Upload a screenshot first.");
   return;
  }
 
- const btn = document.getElementById("extractBtn");
- btn.disabled = true;
- statusText.textContent = "Preparing image recognition...";
+ const btn=document.getElementById("extractBtn");
+ btn.disabled=true;
+
+ statusText.textContent="Loading free OCR...";
 
  try{
 
-  if(typeof Tesseract === "undefined"){
+  if(typeof Tesseract==="undefined"){
    throw new Error("OCR library unavailable. Check your internet connection.");
   }
 
-  const result = await Tesseract.recognize(
+  const result=await Tesseract.recognize(
    selectedImage,
    "eng",
    {
-    logger: function(message){
-     if(message.status === "recognizing text"){
-      statusText.textContent =
-       "Reading screenshot: " +
-       Math.round(message.progress * 100) + "%";
+    logger:function(message){
+     if(message.status==="recognizing text"){
+      statusText.textContent=
+       "Reading screenshot: "+
+       Math.round(message.progress*100)+"%";
      }
     }
    }
   );
 
-  const extracted = result.data.text.trim();
+  const lines=result.data.lines || [];
 
-  if(!extracted){
-   statusText.textContent = "No readable text found.";
-   alert("Try a clearer screenshot.");
-  }else{
-   document.getElementById("post").value = extracted;
-   statusText.textContent = "Text extracted successfully!";
+  const width=result.data.imageWidth || 1;
+  const height=result.data.imageHeight || 1;
+
+  const candidates=lines
+   .map(line=>({
+    text:cleanText(line.text),
+    score:scoreLine(line,width,height)
+   }))
+   .filter(item=>item.score>0)
+   .sort((a,b)=>b.score-a.score);
+
+  if(candidates.length===0){
+   statusText.textContent="No suitable title found.";
+   alert("Could not identify a likely title. You can type it manually.");
+   return;
   }
 
+  document.getElementById("title").value=candidates[0].text;
+
+  const list=document.getElementById("candidateList");
+  list.innerHTML="";
+
+  candidates.slice(0,5).forEach(function(item,index){
+
+   const option=document.createElement("div");
+   option.className="candidate";
+   option.textContent=(index+1)+". "+item.text;
+
+   option.addEventListener("click",function(){
+    document.getElementById("title").value=item.text;
+   });
+
+   list.appendChild(option);
+  });
+
+  document.getElementById("candidates").style.display=
+   candidates.length>1?"block":"none";
+
+  statusText.textContent=
+   "Title candidates found. Please check the selected title.";
+
  }catch(error){
-  statusText.textContent = "Text extraction failed.";
+
+  statusText.textContent="OCR failed.";
   alert(error.message);
+
  }finally{
-  btn.disabled = false;
+  btn.disabled=false;
  }
 }
 
 function generatePrompt(){
 
- const post = document.getElementById("post").value.trim();
- const style = document.getElementById("style").value;
+ const title=document.getElementById("title").value.trim();
+ const style=document.getElementById("style").value;
 
- if(!post){
-  alert("Upload and extract a screenshot, or paste the post text.");
+ if(!title){
+  alert("Please extract or enter the video title.");
   return;
  }
 
- const prompt =
-`You are an expert social media engagement assistant.
+ const prompt=`You are an expert YouTube engagement assistant.
 
-Analyse the following YouTube content carefully.
+Analyse this YouTube video title:
 
-YOUR TASK:
-Generate exactly 10 unique, relevant and natural comments.
+VIDEO TITLE:
+${title}
 
 SELECTED COMMENT STYLE:
 ${style}
 
-YOUTUBE CONTENT:
-${post}
+YOUR TASK:
+Generate exactly 10 unique, natural and relevant YouTube comments.
 
 INSTRUCTIONS:
-1. Make every comment relevant to the actual content.
-2. Make the comments sound like real human reactions.
-3. Avoid repetitive openings and generic comments.
-4. Make each comment different in wording and perspective.
-5. Use appropriate emojis naturally where suitable.
-6. Avoid inventing information not present in the content.
-7. Do not make every comment sound overly promotional.
+1. Focus on the actual meaning of the video title.
+2. Make comments sound like genuine human reactions.
+3. Make every comment different.
+4. Avoid generic or repetitive expressions.
+5. Make the comments engaging and personal.
+6. Use emojis naturally where appropriate.
+7. Do not invent video details that the title does not reveal.
 8. Keep comments reasonably concise.
-9. Make the comments engaging and meaningful.
-10. Return a numbered list from 1 to 10.
+9. Avoid spam or excessive promotion.
+10. Return exactly 10 numbered comments.
 
-Generate the 10 comments now.`;
+Generate the comments now.`;
 
- document.getElementById("prompt").value = prompt;
- document.getElementById("result").style.display = "block";
+ document.getElementById("prompt").value=prompt;
+ document.getElementById("result").style.display="block";
 
  document.getElementById("result").scrollIntoView({
   behavior:"smooth"
@@ -279,13 +403,12 @@ Generate the 10 comments now.`;
 
 async function copyPrompt(){
 
- const text = document.getElementById("prompt").value;
+ const box=document.getElementById("prompt");
 
  try{
-  await navigator.clipboard.writeText(text);
-  alert("Prompt copied successfully!");
+  await navigator.clipboard.writeText(box.value);
+  alert("Prompt copied!");
  }catch(error){
-  const box = document.getElementById("prompt");
   box.select();
   document.execCommand("copy");
   alert("Prompt copied!");
