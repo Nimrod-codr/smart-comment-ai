@@ -1,0 +1,301 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Smart Comment AI</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#101827;
+ color:#fff;
+ font-family:Arial,sans-serif;
+ padding:18px;
+}
+.container{max-width:650px;margin:auto}
+header{text-align:center;padding:20px 0}
+.logo{font-size:42px}
+h1{color:#55e0bd;margin:8px}
+.subtitle{color:#aab6c8}
+.card{
+ background:#1c293b;
+ padding:20px;
+ border-radius:16px;
+ margin:18px 0;
+ border:1px solid #34445b;
+}
+h2{font-size:18px;color:#55e0bd}
+label{display:block;margin:16px 0 8px;font-weight:bold}
+input,select,textarea{
+ width:100%;
+ padding:13px;
+ border-radius:9px;
+ border:1px solid #465872;
+ background:#101827;
+ color:white;
+ font-size:15px;
+}
+textarea{resize:vertical;line-height:1.5}
+button{
+ width:100%;
+ padding:14px;
+ margin-top:13px;
+ border:0;
+ border-radius:9px;
+ background:#55e0bd;
+ color:#10202b;
+ font-weight:bold;
+ font-size:15px;
+ cursor:pointer;
+}
+button.secondary{background:#354760;color:white}
+button:disabled{opacity:.5}
+#preview{
+ width:100%;
+ max-height:350px;
+ object-fit:contain;
+ margin-top:15px;
+ border-radius:10px;
+ display:none;
+ background:#0b111c;
+}
+#status{color:#55e0bd;font-size:14px;margin-top:12px}
+#result{display:none}
+.small{font-size:12px;color:#aab6c8;line-height:1.6}
+footer{text-align:center;color:#8997aa;padding:25px 0;font-size:12px}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+<div class="logo">💬</div>
+<h1>Smart Comment AI</h1>
+<p class="subtitle">Turn screenshots into meaningful comments.</p>
+</header>
+
+<div class="card">
+<h2>1. Upload YouTube Screenshot</h2>
+
+<label for="image">Choose screenshot</label>
+<input type="file" id="image" accept="image/*">
+
+<img id="preview" alt="Screenshot preview">
+
+<p id="status">Ready to analyse your screenshot.</p>
+
+<button id="extractBtn" onclick="extractText()">
+Extract Text From Screenshot
+</button>
+
+<p class="small">
+Your screenshot is processed in your browser using free OCR technology.
+No paid OCR API is required.
+</p>
+</div>
+
+<div class="card">
+<h2>2. Review Extracted Text</h2>
+
+<label for="post">YouTube post or video content</label>
+<textarea id="post" rows="7"
+placeholder="Extracted text will appear here. You can also paste text manually."></textarea>
+
+<p class="small">
+Check the extracted text and correct any mistakes before continuing.
+</p>
+</div>
+
+<div class="card">
+<h2>3. Choose Comment Style</h2>
+
+<label for="style">How should your comments sound?</label>
+
+<select id="style">
+<option value="Excited and enthusiastic">Excited and enthusiastic</option>
+<option value="Natural and friendly">Natural and friendly</option>
+<option value="Professional and intelligent">Professional and intelligent</option>
+<option value="Funny and engaging">Funny and engaging</option>
+</select>
+
+<button onclick="generatePrompt()">
+Generate 10 Comments
+</button>
+</div>
+
+<div class="card" id="result">
+<h2>4. Your AI Comment Prompt</h2>
+
+<textarea id="prompt" rows="12" readonly></textarea>
+
+<button onclick="copyPrompt()">📋 Copy Prompt</button>
+
+<button class="secondary" onclick="openChatGPT()">
+Open ChatGPT Free
+</button>
+
+<p class="small">
+Paste the copied prompt into ChatGPT to receive your 10 comments.
+</p>
+</div>
+
+<footer>
+Smart Comment AI · Free Edition<br>
+Built for meaningful social media engagement.
+</footer>
+
+</div>
+
+<script>
+const imageInput = document.getElementById("image");
+const preview = document.getElementById("preview");
+const statusText = document.getElementById("status");
+
+let selectedImage = null;
+
+imageInput.addEventListener("change", function(){
+ const file = this.files[0];
+
+ if(!file) return;
+
+ if(!file.type.startsWith("image/")){
+  alert("Please select an image.");
+  return;
+ }
+
+ if(file.size > 10 * 1024 * 1024){
+  alert("Please choose an image smaller than 10 MB.");
+  this.value = "";
+  return;
+ }
+
+ selectedImage = file;
+ preview.src = URL.createObjectURL(file);
+ preview.style.display = "block";
+ statusText.textContent = "Screenshot uploaded successfully.";
+});
+
+async function extractText(){
+
+ if(!selectedImage){
+  alert("Please upload a screenshot first.");
+  return;
+ }
+
+ const btn = document.getElementById("extractBtn");
+ btn.disabled = true;
+ statusText.textContent = "Preparing image recognition...";
+
+ try{
+
+  if(typeof Tesseract === "undefined"){
+   throw new Error("OCR library unavailable. Check your internet connection.");
+  }
+
+  const result = await Tesseract.recognize(
+   selectedImage,
+   "eng",
+   {
+    logger: function(message){
+     if(message.status === "recognizing text"){
+      statusText.textContent =
+       "Reading screenshot: " +
+       Math.round(message.progress * 100) + "%";
+     }
+    }
+   }
+  );
+
+  const extracted = result.data.text.trim();
+
+  if(!extracted){
+   statusText.textContent = "No readable text found.";
+   alert("Try a clearer screenshot.");
+  }else{
+   document.getElementById("post").value = extracted;
+   statusText.textContent = "Text extracted successfully!";
+  }
+
+ }catch(error){
+  statusText.textContent = "Text extraction failed.";
+  alert(error.message);
+ }finally{
+  btn.disabled = false;
+ }
+}
+
+function generatePrompt(){
+
+ const post = document.getElementById("post").value.trim();
+ const style = document.getElementById("style").value;
+
+ if(!post){
+  alert("Upload and extract a screenshot, or paste the post text.");
+  return;
+ }
+
+ const prompt =
+`You are an expert social media engagement assistant.
+
+Analyse the following YouTube content carefully.
+
+YOUR TASK:
+Generate exactly 10 unique, relevant and natural comments.
+
+SELECTED COMMENT STYLE:
+${style}
+
+YOUTUBE CONTENT:
+${post}
+
+INSTRUCTIONS:
+1. Make every comment relevant to the actual content.
+2. Make the comments sound like real human reactions.
+3. Avoid repetitive openings and generic comments.
+4. Make each comment different in wording and perspective.
+5. Use appropriate emojis naturally where suitable.
+6. Avoid inventing information not present in the content.
+7. Do not make every comment sound overly promotional.
+8. Keep comments reasonably concise.
+9. Make the comments engaging and meaningful.
+10. Return a numbered list from 1 to 10.
+
+Generate the 10 comments now.`;
+
+ document.getElementById("prompt").value = prompt;
+ document.getElementById("result").style.display = "block";
+
+ document.getElementById("result").scrollIntoView({
+  behavior:"smooth"
+ });
+}
+
+async function copyPrompt(){
+
+ const text = document.getElementById("prompt").value;
+
+ try{
+  await navigator.clipboard.writeText(text);
+  alert("Prompt copied successfully!");
+ }catch(error){
+  const box = document.getElementById("prompt");
+  box.select();
+  document.execCommand("copy");
+  alert("Prompt copied!");
+ }
+}
+
+function openChatGPT(){
+ window.open("https://chatgpt.com/","_blank");
+}
+</script>
+
+</body>
+</html>
